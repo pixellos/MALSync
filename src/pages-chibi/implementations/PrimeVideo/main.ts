@@ -107,7 +107,22 @@ export const PrimeVideo: PageInterface = {
       return $c.addStyle(require('./style.less?raw').toString()).run();
     },
     ready($c) {
-      return $c.detectURLChanges($c.trigger().run()).domReady().trigger().run();
+      return (
+        $c
+          .detectURLChanges($c.trigger().run())
+          // the season selector changes the selected season without a full page reload
+          .detectChanges(
+            $c
+              .querySelector('#av-droplist-av-atf-season-selector')
+              .ifNotReturn()
+              .getAttribute('aria-label')
+              .run(),
+            $c.trigger().run(),
+          )
+          .domReady()
+          .trigger()
+          .run()
+      );
     },
     listChange($c) {
       return $c
