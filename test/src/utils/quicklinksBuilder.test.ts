@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 
-import { searchSyntax, titleSearch } from '../../../src/utils/quicklinksBuilder';
+import { searchSyntax, titleSearch, activeLinks } from '../../../src/utils/quicklinksBuilder';
+import * as Api from './apiStub';
 
 describe('quicklinksBuilder', function() {
 
@@ -96,6 +97,73 @@ describe('quicklinksBuilder', function() {
     it('/', function() {
       expect('-no game no Life-').to.equal(titleSearch('-{searchtermRaw}-', 'no game/no Life', '123'));
       expect('-no%20game%2Fno%20life-').to.equal(titleSearch('-{searchterm}-', 'no game/no Life', '123'));
+    });
+  });
+
+  describe('activeLinks alternative titles', function() {
+    before(function() {
+      Api.setGlobals();
+
+      const stub = Api.getStub({
+        settings: {
+          quicklinks: ['FakeSite'],
+        },
+        request: {
+          'https://api.malsync.moe/mal/anime/123': {
+            status: 400,
+            responseText: '',
+          },
+        },
+      });
+      stub.settings.getStaticChibi = () => ({
+        FakeSite: {
+          key: 'FakeSite',
+          name: 'FakeSite',
+          domain: 'https://fake.example',
+          type: 'anime',
+          search: 'https://fake.example/search?q={searchtermPlus}',
+        },
+      });
+      Api.setStub(stub);
+    });
+
+    it('creates one search link per alternative title', async function() {
+      const links = await activeLinks('anime', 123, 'Main Title', ['Alt One', 'Alt Two']);
+
+      expect(links).to.have.lengthOf(1);
+      expect(links[0].group).to.equal('search');
+      expect(links[0].links).to.have.lengthOf(3);
+      expect(links[0].links[0].name).to.equal('Quicksearch');
+      expect(links[0].links[0].url).to.equal('https://fake.example/search?q=main+title');
+      expect(links[0].links[1].name).to.equal('Quicksearch (Alt One)');
+      expect(links[0].links[1].url).to.equal('https://fake.example/search?q=alt+one');
+      expect(links[0].links[2].name).to.equal('Quicksearch (Alt Two)');
+      expect(links[0].links[2].url).to.equal('https://fake.example/search?q=alt+two');
+    });
+
+    it('deduplicates alternative titles and ignores empty ones', async function() {
+      const links = await activeLinks('anime', 123, 'Main Title', ['Main Title', 'Alt One', '', '  ']);
+
+      expect(links[0].links).to.have.lengthOf(2);
+      expect(links[0].links[0].name).to.equal('Quicksearch');
+      expect(links[0].links[1].name).to.equal('Quicksearch (Alt One)');
+    });
+
+    it('keeps a single search link when no alternative titles are given', async function() {
+      const links = await activeLinks('anime', 123, 'Main Title');
+
+      expect(links[0].links).to.have.lengthOf(1);
+      expect(links[0].links[0].name).to.equal('Quicksearch');
+      expect(links[0].links[0].url).to.equal('https://fake.example/search?q=main+title');
+    });
+
+    it('keeps the search function on every title link', async function() {
+      const links = await activeLinks('anime', 123, 'Main Title', ['Alt One']);
+
+      links[0].links.forEach(link => {
+        expect(link.fn).to.be.a('function');
+        expect(link.fn('Custom Term')).to.equal('https://fake.example/search?q=custom+term');
+      });
     });
   });
 });

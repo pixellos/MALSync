@@ -2,7 +2,7 @@ import { createApp } from '../utils/Vue';
 import * as helper from '../provider/AniList/helper';
 import { Single as AniListSingle } from '../_provider/AniList/single';
 import { UserList } from '../_provider/AniList/list';
-import { activeLinks, removeFromOptions } from '../utils/quicklinksBuilder';
+import { activeLinks, getAlternativeTitles, removeFromOptions } from '../utils/quicklinksBuilder';
 import updateUi from './updateUi.vue';
 import { waitForPageToBeVisible } from '../utils/general';
 import { buildProviderUrl } from '../utils/slugs';
@@ -134,12 +134,17 @@ export class AnilistClass {
       con.log('Quicklinks disabled by settings');
       return;
     }
-    $(document).ready(() => {
+    $(document).ready(async () => {
       con.log('malToKiss');
       $('.mal_links').remove();
       const title = this.getTitle();
+      const alternativeTitles = await getAlternativeTitles(
+        buildProviderUrl('ANILIST', this.page!.type, this.page!.id),
+        this.page!.type,
+        'ANILIST',
+      );
 
-      activeLinks(this.page!.type, this.page!.apiCacheKey, title).then(links => {
+      activeLinks(this.page!.type, this.page!.apiCacheKey, title, alternativeTitles).then(links => {
         let html = '';
 
         links.forEach(page => {

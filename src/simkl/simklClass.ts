@@ -2,7 +2,7 @@ import { createApp } from '../utils/Vue';
 import { Single as SimklSingle } from '../_provider/Simkl/single';
 import * as helper from '../_provider/Simkl/helper';
 import malkiss from './malkiss.vue';
-import { activeLinks } from '../utils/quicklinksBuilder';
+import { activeLinks, getAlternativeTitles } from '../utils/quicklinksBuilder';
 import { waitForPageToBeVisible } from '../utils/general';
 import { buildProviderUrl } from '../utils/slugs';
 
@@ -175,12 +175,17 @@ export class SimklClass {
     return $('h1').first().text().trim() || '';
   }
 
-  malToKiss() {
+  async malToKiss() {
     con.log('malToKiss');
 
     const title = this.getTitle();
+    const alternativeTitles = await getAlternativeTitles(
+      buildProviderUrl('SIMKL', this.page!.type, this.page!.id),
+      this.page!.type,
+      'SIMKL',
+    );
 
-    activeLinks(this.page!.type, this.page!.malid, title).then(links => {
+    activeLinks(this.page!.type, this.page!.malid, title, alternativeTitles).then(links => {
       this.malkiss.links = links;
     });
   }
