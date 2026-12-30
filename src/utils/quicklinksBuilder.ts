@@ -114,7 +114,7 @@ async function fillFromApi(combined, type, id) {
   });
 }
 
-function simplifyObject(combined, type, title, id, alternativeTitles?: string[]): Quicklink[] {
+function simplifyObject(combined, type, title, id): Quicklink[] {
   return combined
     .filter(el => (el.search && el.search[type]) || el.databaseLinks)
     .map(el => {
@@ -137,13 +137,10 @@ function simplifyObject(combined, type, title, id, alternativeTitles?: string[])
         });
       } else {
         quickGroup = 'search';
-        const titles = [...new Set([title, ...(alternativeTitles || [])])].filter(t => t && t.trim());
-        titles.forEach((searchTitle, index) => {
-          links.push({
-            name: index === 0 ? 'Quicksearch' : `Quicksearch (${searchTitle})`,
-            url: titleSearch(el.search[type], searchTitle, id),
-            fn: searchTerm => titleSearch(el.search[type], searchTerm, id),
-          });
+        links.push({
+          name: 'Quicksearch',
+          url: titleSearch(el.search[type], title, id),
+          fn: searchTerm => titleSearch(el.search[type], searchTerm, id),
         });
       }
 
@@ -220,7 +217,6 @@ export async function activeLinks(
   type: 'anime' | 'manga',
   id: any,
   searchterm: string,
-  alternativeTitles?: string[],
 ): Promise<Quicklink[]> {
   let combined = combinedLinks();
 
@@ -232,27 +228,7 @@ export async function activeLinks(
     }
   }
 
-  return simplifyObject(combined, type, searchterm, id, alternativeTitles);
-}
-
-/**
- * Fetches alternative titles for a provider page, used to offer
- * alternative-title search links on provider detail pages.
- * Returns an empty array when no alternative titles are available.
- */
-export async function getAlternativeTitles(
-  url: string,
-  type: 'anime' | 'manga',
-  syncMode: string,
-): Promise<string[]> {
-  try {
-    const { getOverview } = await import('../_provider/metaDataFactory');
-    const overview = await getOverview(url, type, syncMode).init();
-    return overview.getMeta().alternativeTitle || [];
-  } catch (e) {
-    con.m('Alt Titles').error(e);
-    return [];
-  }
+  return simplifyObject(combined, type, searchterm, id);
 }
 
 export function removeOptionKey(options, key) {

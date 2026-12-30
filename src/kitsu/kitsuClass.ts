@@ -1,7 +1,7 @@
 import type { listElement } from '../_provider/listAbstract';
 import { Single as KitsuSingle } from '../_provider/Kitsu/single';
 import { UserList } from '../_provider/Kitsu/list';
-import { activeLinks, getAlternativeTitles, removeFromOptions } from '../utils/quicklinksBuilder';
+import { activeLinks, removeFromOptions } from '../utils/quicklinksBuilder';
 import { waitForPageToBeVisible } from '../utils/general';
 import { buildProviderUrl } from '../utils/slugs';
 import { NotAutenticatedError } from '../_provider/Errors';
@@ -249,17 +249,12 @@ export class KitsuClass {
   }
 
   malToKiss() {
-    $(document).ready(async () => {
+    $(document).ready(() => {
       con.log('malToKiss');
       $('.mal_links').remove();
       const title = this.getTitle();
-      const alternativeTitles = await getAlternativeTitles(
-        buildProviderUrl('KITSU', this.page!.type, this.page!.id),
-        this.page!.type,
-        'KITSU',
-      );
 
-      activeLinks(this.page!.type, this.page!.apiCacheKey, title, alternativeTitles).then(links => {
+      activeLinks(this.page!.type, this.page!.apiCacheKey, title).then(links => {
         let html = '';
         links.forEach(page => {
           let tempHtml = '';

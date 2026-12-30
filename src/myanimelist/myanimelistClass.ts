@@ -3,7 +3,7 @@ import { Single as ApiSingle } from '../_provider/MyAnimeList_hybrid/single';
 import { UserList as LegacyList } from '../_provider/MyAnimeList_legacy/list';
 
 import { UserList as ApiList } from '../_provider/MyAnimeList_hybrid/list';
-import { activeLinks, getAlternativeTitles, removeFromOptions } from '../utils/quicklinksBuilder';
+import { activeLinks, removeFromOptions } from '../utils/quicklinksBuilder';
 import { waitForPageToBeVisible } from '../utils/general';
 import type { ProgressRelease } from '../utils/progressRelease';
 
@@ -222,13 +222,12 @@ export class MyAnimeListClass {
   }
 
   async malToKiss() {
-    $(document).ready(async () => {
+    $(document).ready(() => {
       con.log('malToKiss');
 
       const title = this.getTitle();
-      const alternativeTitles = await getAlternativeTitles(this.url, this.type!, 'MAL');
 
-      activeLinks(this.type!, this.id, title, alternativeTitles).then(links => {
+      activeLinks(this.type!, this.id, title).then(links => {
         let html = '';
 
         links.forEach(page => {
