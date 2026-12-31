@@ -265,10 +265,17 @@ export class MyAnimeListClass {
       activeLinks(this.type!, this.id, title).then(render);
 
       // Append alternative-title search links once they arrive; failures leave the default links untouched
-      getAlternativeTitles(this.url, this.type!, 'MAL').then(alternativeTitles => {
-        if (!alternativeTitles.length) return;
-        activeLinks(this.type!, this.id, title, alternativeTitles).then(render);
-      });
+      getAlternativeTitles(this.url, this.type!, 'MAL')
+        .then(alternativeTitles => {
+          if (!alternativeTitles.length) return;
+          return activeLinks(this.type!, this.id, title, alternativeTitles);
+        })
+        .then(links => {
+          // Only re-render when the second pass produced links, so an empty or failed
+          // result can never wipe the initial render
+          if (links && links.length) render(links);
+        })
+        .catch(e => con.m('Alt Titles').error(e));
     });
   }
 

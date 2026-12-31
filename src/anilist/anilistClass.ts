@@ -196,12 +196,17 @@ export class AnilistClass {
         buildProviderUrl('ANILIST', this.page!.type, this.page!.id),
         this.page!.type,
         'ANILIST',
-      ).then(alternativeTitles => {
-        if (!alternativeTitles.length) return;
-        activeLinks(this.page!.type, this.page!.apiCacheKey, title, alternativeTitles).then(
-          render,
-        );
-      });
+      )
+        .then(alternativeTitles => {
+          if (!alternativeTitles.length) return;
+          return activeLinks(this.page!.type, this.page!.apiCacheKey, title, alternativeTitles);
+        })
+        .then(links => {
+          // Only re-render when the second pass produced links, so an empty or failed
+          // result can never wipe the initial render
+          if (links && links.length) render(links);
+        })
+        .catch(e => con.m('Alt Titles').error(e));
     });
   }
 

@@ -189,12 +189,17 @@ export class SimklClass {
       buildProviderUrl('SIMKL', this.page!.type, this.page!.id),
       this.page!.type,
       'SIMKL',
-    ).then(alternativeTitles => {
-      if (!alternativeTitles.length) return;
-      activeLinks(this.page!.type, this.page!.malid, title, alternativeTitles).then(links => {
-        this.malkiss.links = links;
-      });
-    });
+    )
+      .then(alternativeTitles => {
+        if (!alternativeTitles.length) return;
+        return activeLinks(this.page!.type, this.page!.malid, title, alternativeTitles);
+      })
+      .then(links => {
+        // Only overwrite when the second pass produced links, so an empty or failed
+        // result can never wipe the initial render
+        if (links && links.length) this.malkiss.links = links;
+      })
+      .catch(e => con.m('Alt Titles').error(e));
   }
 
   async pageRelation() {
