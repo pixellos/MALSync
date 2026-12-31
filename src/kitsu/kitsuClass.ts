@@ -1,7 +1,7 @@
 import type { listElement } from '../_provider/listAbstract';
 import { Single as KitsuSingle } from '../_provider/Kitsu/single';
 import { UserList } from '../_provider/Kitsu/list';
-import { activeLinks, removeFromOptions } from '../utils/quicklinksBuilder';
+import { activeLinks, getAlternativeTitles, removeFromOptions } from '../utils/quicklinksBuilder';
 import { waitForPageToBeVisible } from '../utils/general';
 import { buildProviderUrl } from '../utils/slugs';
 import { NotAutenticatedError } from '../_provider/Errors';
@@ -254,7 +254,7 @@ export class KitsuClass {
       $('.mal_links').remove();
       const title = this.getTitle();
 
-      activeLinks(this.page!.type, this.page!.apiCacheKey, title).then(links => {
+      const render = (links: any) => {
         let html = '';
         links.forEach(page => {
           let tempHtml = '';
@@ -288,6 +288,7 @@ export class KitsuClass {
             </div>`;
         });
 
+        $('.mal_links').remove();
         if ($('#mal-sync-search-links').length) {
           $('#mal-sync-search-links').first().after(j.html(html));
         } else {
@@ -299,6 +300,20 @@ export class KitsuClass {
           removeFromOptions(String(key));
           window.location.reload();
         });
+      };
+
+      activeLinks(this.page!.type, this.page!.apiCacheKey, title).then(render);
+
+      // Append alternative-title search links once they arrive; failures leave the default links untouched
+      getAlternativeTitles(
+        buildProviderUrl('KITSU', this.page!.type, this.page!.id),
+        this.page!.type,
+        'KITSU',
+      ).then(alternativeTitles => {
+        if (!alternativeTitles.length) return;
+        activeLinks(this.page!.type, this.page!.apiCacheKey, title, alternativeTitles).then(
+          render,
+        );
       });
     });
   }

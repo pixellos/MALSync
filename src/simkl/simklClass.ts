@@ -2,7 +2,7 @@ import { createApp } from '../utils/Vue';
 import { Single as SimklSingle } from '../_provider/Simkl/single';
 import * as helper from '../_provider/Simkl/helper';
 import malkiss from './malkiss.vue';
-import { activeLinks } from '../utils/quicklinksBuilder';
+import { activeLinks, getAlternativeTitles } from '../utils/quicklinksBuilder';
 import { waitForPageToBeVisible } from '../utils/general';
 import { buildProviderUrl } from '../utils/slugs';
 
@@ -182,6 +182,18 @@ export class SimklClass {
 
     activeLinks(this.page!.type, this.page!.malid, title).then(links => {
       this.malkiss.links = links;
+    });
+
+    // Append alternative-title search links once they arrive; failures leave the default links untouched
+    getAlternativeTitles(
+      buildProviderUrl('SIMKL', this.page!.type, this.page!.id),
+      this.page!.type,
+      'SIMKL',
+    ).then(alternativeTitles => {
+      if (!alternativeTitles.length) return;
+      activeLinks(this.page!.type, this.page!.malid, title, alternativeTitles).then(links => {
+        this.malkiss.links = links;
+      });
     });
   }
 

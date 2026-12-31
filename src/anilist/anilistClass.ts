@@ -2,7 +2,7 @@ import { createApp } from '../utils/Vue';
 import * as helper from '../provider/AniList/helper';
 import { Single as AniListSingle } from '../_provider/AniList/single';
 import { UserList } from '../_provider/AniList/list';
-import { activeLinks, removeFromOptions } from '../utils/quicklinksBuilder';
+import { activeLinks, getAlternativeTitles, removeFromOptions } from '../utils/quicklinksBuilder';
 import updateUi from './updateUi.vue';
 import { waitForPageToBeVisible } from '../utils/general';
 import { buildProviderUrl } from '../utils/slugs';
@@ -139,7 +139,7 @@ export class AnilistClass {
       $('.mal_links').remove();
       const title = this.getTitle();
 
-      activeLinks(this.page!.type, this.page!.apiCacheKey, title).then(links => {
+      const render = (links: any) => {
         let html = '';
 
         links.forEach(page => {
@@ -187,6 +187,20 @@ export class AnilistClass {
           removeFromOptions(String(key));
           window.location.reload();
         });
+      };
+
+      activeLinks(this.page!.type, this.page!.apiCacheKey, title).then(render);
+
+      // Append alternative-title search links once they arrive; failures leave the default links untouched
+      getAlternativeTitles(
+        buildProviderUrl('ANILIST', this.page!.type, this.page!.id),
+        this.page!.type,
+        'ANILIST',
+      ).then(alternativeTitles => {
+        if (!alternativeTitles.length) return;
+        activeLinks(this.page!.type, this.page!.apiCacheKey, title, alternativeTitles).then(
+          render,
+        );
       });
     });
   }

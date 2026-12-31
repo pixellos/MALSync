@@ -3,7 +3,7 @@ import { Single as ApiSingle } from '../_provider/MyAnimeList_hybrid/single';
 import { UserList as LegacyList } from '../_provider/MyAnimeList_legacy/list';
 
 import { UserList as ApiList } from '../_provider/MyAnimeList_hybrid/list';
-import { activeLinks, removeFromOptions } from '../utils/quicklinksBuilder';
+import { activeLinks, getAlternativeTitles, removeFromOptions } from '../utils/quicklinksBuilder';
 import { waitForPageToBeVisible } from '../utils/general';
 import type { ProgressRelease } from '../utils/progressRelease';
 
@@ -227,7 +227,7 @@ export class MyAnimeListClass {
 
       const title = this.getTitle();
 
-      activeLinks(this.type!, this.id, title).then(links => {
+      const render = (links: any) => {
         let html = '';
 
         links.forEach(page => {
@@ -245,6 +245,7 @@ export class MyAnimeListClass {
           html += tempHtml;
           html += '<br class="mal_links" />';
         });
+        $('.mal_links').remove();
         if (api.settings.get('quicklinksPosition') === 'below') {
           if ($('h2:contains("External Links")').length) {
             $('h2:contains("External Links")').before(j.html(html));
@@ -259,6 +260,14 @@ export class MyAnimeListClass {
           removeFromOptions(String(key));
           window.location.reload();
         });
+      };
+
+      activeLinks(this.type!, this.id, title).then(render);
+
+      // Append alternative-title search links once they arrive; failures leave the default links untouched
+      getAlternativeTitles(this.url, this.type!, 'MAL').then(alternativeTitles => {
+        if (!alternativeTitles.length) return;
+        activeLinks(this.type!, this.id, title, alternativeTitles).then(render);
       });
     });
   }
