@@ -1,6 +1,11 @@
 import { expect } from 'chai';
 
-import { activeLinks, searchSyntax, titleSearch } from '../../../src/utils/quicklinksBuilder';
+import {
+  activeLinks,
+  sanitizeSearchTerm,
+  searchSyntax,
+  titleSearch,
+} from '../../../src/utils/quicklinksBuilder';
 import * as Api from './apiStub';
 
 describe('quicklinksBuilder', function() {
@@ -16,27 +21,27 @@ describe('quicklinksBuilder', function() {
       {
         title: 'Default',
         search: '-{searchterm}-',
-        result: '-no%20game_no%20life%C2%B34%201%20!-',
+        result: '-no%20game%20no%20life%C2%B34%201-',
       },
       {
         title: 'Replace Space',
         search: '{searchterm(.)}',
-        result: 'no.game_no.life%C2%B34.1.!',
+        result: 'no.game.no.life%C2%B34.1',
       },
       {
         title: 'No Encoding',
         search: '{searchterm(.)[noEncode]}',
-        result: 'no.game_no.life³4.1.!',
+        result: 'no.game.no.life³4.1',
       },
       {
         title: 'Option only',
         search: '{searchterm[noEncode]}',
-        result: 'no game_no life³4 1 !',
+        result: 'no game no life³4 1',
       },
       {
         title: 'No Lowercase',
         search: '{searchterm(+)[noLowercase]}',
-        result: 'No+game_no+Life%C2%B34+1+!',
+        result: 'No+game+no+Life%C2%B34+1',
       },
       {
         title: 'No Special Characters',
@@ -60,28 +65,83 @@ describe('quicklinksBuilder', function() {
     });
   });
 
+  describe('sanitizeSearchTerm', function() {
+    [
+      {
+        title: 'The World\'s Best Assassin, to Reincarnate in a Different World Aristocrat, Ansatsu Kizoku Season 2',
+        result: 'The World s Best Assassin',
+      },
+      {
+        title: 'Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season 2',
+        result: 'Sekai Saikou no Ansatsusha Isekai',
+      },
+      {
+        title: '  No   game_no Life³4 1 ! ',
+        result: 'No game no Life³4 1',
+      },
+      {
+        title: 'Short Title',
+        result: 'Short Title',
+      },
+      {
+        title: '!!! ???',
+        result: '',
+      },
+    ].forEach(el => {
+      it(el.title, function() {
+        expect(el.result).to.equal(sanitizeSearchTerm(el.title));
+      });
+    });
+  });
+
+  describe('searchSyntax sanitization', function() {
+    const title =
+      'Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season 2';
+
+    it('truncates long titles to the first 5 words', function() {
+      expect(searchSyntax('{searchterm(+)}', title)).to.equal(
+        'sekai+saikou+no+ansatsusha+isekai',
+      );
+    });
+
+    it('strips punctuation from the search term', function() {
+      expect(searchSyntax('{searchterm}', 'The World\'s Best Assassin, to Reincarnate')).to.equal(
+        'the%20world%20s%20best%20assassin',
+      );
+    });
+
+    it('does not sanitize when noSpecial or specialReplace is used', function() {
+      expect(searchSyntax('{searchterm( )[specialReplace]}', title)).to.equal(
+        'sekai saikou no ansatsusha isekai kizoku ni tensei suru season 2',
+      );
+      expect(searchSyntax('{searchterm[noSpecial]}', title)).to.equal(
+        'sekai%20saikou%20no%20ansatsusha%20isekai%20kizoku%20ni%20tensei%20suru%20season%202',
+      );
+    });
+  });
+
   describe('Title Search', function() {
     const title = 'No game_no Life³4 1 ! ';
     [
       {
         title: 'Default',
         search: '-{searchterm}-',
-        result: '-no%20game_no%20life%C2%B34%201%20!-',
+        result: '-no%20game%20no%20life%C2%B34%201-',
       },
       {
         title: 'Plus',
         search: '-{searchtermPlus}-',
-        result: '-no+game_no+life%C2%B34+1+!-',
+        result: '-no+game+no+life%C2%B34+1-',
       },
       {
         title: 'Underscore',
         search: '+{searchtermUnderscore}+',
-        result: '+no_game_no_life%C2%B34_1_!+',
+        result: '+no_game_no_life%C2%B34_1+',
       },
       {
         title: 'Raw',
         search: '-{searchtermRaw}-',
-        result: '-No game_no Life³4 1 !-',
+        result: '-No game no Life³4 1-',
       },
       {
         title: 'Cache Id',
@@ -96,7 +156,7 @@ describe('quicklinksBuilder', function() {
 
     it('/', function() {
       expect('-no game no Life-').to.equal(titleSearch('-{searchtermRaw}-', 'no game/no Life', '123'));
-      expect('-no%20game%2Fno%20life-').to.equal(titleSearch('-{searchterm}-', 'no game/no Life', '123'));
+      expect('-no%20game%20no%20life-').to.equal(titleSearch('-{searchterm}-', 'no game/no Life', '123'));
     });
   });
 

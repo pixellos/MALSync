@@ -44,6 +44,22 @@ export function titleSearch(url, title, id) {
 
 type option = 'noEncode' | 'noSpecial' | 'noLowercase' | 'specialReplace';
 
+// Some search engines (e.g. Crunchyroll) return no results for long,
+// punctuation-heavy titles. Keep the first few words of the title as the
+// search term; they are usually enough to find the closest match.
+const MAX_SEARCH_WORDS = 5;
+
+export function sanitizeSearchTerm(title: string): string {
+  const words = title
+    .replace(/[^\p{L}\p{N} ]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+
+  return words.slice(0, MAX_SEARCH_WORDS).join(' ');
+}
+
 /**
  * @example
  * Simple usage:
@@ -61,6 +77,11 @@ type option = 'noEncode' | 'noSpecial' | 'noLowercase' | 'specialReplace';
  *    noSpecial -> Remove special characters
  *    specialReplace -> Replace special characters with a <whitespaceReplacement>
  *    noLowercase -> Dont lowercase everything
+ *
+ * The search term is sanitized before substitution: punctuation is replaced
+ * with spaces, whitespace is collapsed and only the first 5 words are kept,
+ * because some search engines return no results for long, punctuation-heavy
+ * titles.
  */
 export function searchSyntax(url, title) {
   let resTitle = title.replace(/^\[l\]/i, '').trim();
@@ -74,6 +95,10 @@ export function searchSyntax(url, title) {
 
   if (tempOptions) {
     options = tempOptions.substring(1, tempOptions.length - 1).split(',');
+  }
+
+  if (!options.includes('noSpecial') && !options.includes('specialReplace')) {
+    resTitle = sanitizeSearchTerm(resTitle);
   }
 
   if (!options.includes('noLowercase')) {
