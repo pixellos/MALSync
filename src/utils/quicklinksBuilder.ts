@@ -1,3 +1,5 @@
+import { getOverview } from '../_provider/metaDataFactory';
+
 const quicklinkPages = require('./quicklinks.json') as QuicklinkObject[];
 
 type QuicklinkGroup = 'home' | 'search' | 'link';
@@ -249,7 +251,6 @@ export async function getAlternativeTitles(
   syncMode: string,
 ): Promise<string[]> {
   try {
-    const { getOverview } = await import('../_provider/metaDataFactory');
     const overview = await getOverview(url, type, syncMode).init();
     return overview.getMeta().alternativeTitle || [];
   } catch (e) {
