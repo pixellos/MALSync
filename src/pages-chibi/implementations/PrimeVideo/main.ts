@@ -110,14 +110,15 @@ export const PrimeVideo: PageInterface = {
       return (
         $c
           .detectURLChanges($c.trigger().run())
-          // the season selector changes the selected season without a full page reload
+          // the season selector changes the selected season without a full page reload;
+          // debounce so the episode list of the new season has rendered before re-reading
           .detectChanges(
             $c
               .querySelector('#av-droplist-av-atf-season-selector')
               .ifNotReturn()
               .getAttribute('aria-label')
               .run(),
-            $c.trigger().run(),
+            $c.debounce(1000).trigger().run(),
           )
           .domReady()
           .trigger()
@@ -132,7 +133,8 @@ export const PrimeVideo: PageInterface = {
             .ifNotReturn()
             .text()
             .run(),
-          $c.trigger().run(),
+          // refresh the box (episode/season) as well, not only the list
+          $c.debounce(500).trigger().run(),
         )
         .run();
     },
